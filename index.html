@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sakura Slot - 清透粉白单文件版</title>
+    <style>
+      @import "tailwindcss";
+
+      @theme {
+        --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+      }
+
+      @layer base {
+        body {
+          @apply bg-[#FFF9FA] text-slate-400 antialiased;
+          margin: 0;
+          padding: 0;
+        }
+      }
+
+      /* 老虎机透明机身 */
+      .slot-machine-frame {
+        @apply relative p-1 rounded-[40px] bg-white/30 backdrop-blur-md;
+        border: 1px solid rgba(244, 63, 94, 0.1);
+        box-shadow: 0 20px 50px rgba(244, 63, 94, 0.05);
+      }
+
+      /* 视窗遮罩 */
+      .slot-viewport {
+        @apply relative overflow-hidden rounded-[32px] bg-white/50;
+        height: 240px;
+        width: 200px;
+        border: 1px solid rgba(244, 63, 94, 0.05);
+        mask-image: linear-gradient(to bottom, transparent, black 20%, black 80%, transparent);
+      }
+
+      /* 滚轮容器 */
+      .reel-container {
+        @apply flex flex-col items-center;
+      }
+
+      /* 奖项块 */
+      .prize-item {
+        @apply flex flex-col items-center justify-center;
+        height: 240px;
+      }
+
+      /* 极简拉杆/按钮 */
+      .spin-trigger {
+        @apply mt-10 px-10 py-3 rounded-full transition-all duration-500 text-[11px] tracking-[0.4em] uppercase font-light;
+        background: white;
+        border: 1px solid rgba(244, 63, 94, 0.2);
+        color: #f43f5e;
+        cursor: pointer;
+      }
+
+      .spin-trigger:hover:not(:disabled) {
+        @apply bg-rose-50/50 shadow-lg shadow-rose-100/50;
+        transform: translateY(-2px);
+      }
+
+      .spin-trigger:active {
+        transform: translateY(1px);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    
+    <script type="module">
+      import React, { useState, useRef } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { motion, AnimatePresence, useAnimation } from 'motion/react';
+      import { Crown, Gem, Candy, Flower2, Coffee, Moon } from 'lucide-react';
+
+      const PRIZES = [
+        { id: 'A', label: 'A赏', name: '至臻 · 樱花', icon: React.createElement(Crown, { strokeWidth: 1 }), probability: 0.01 },
+        { id: 'B', label: 'B赏', name: '璀璨 · 星辰', icon: React.createElement(Gem, { strokeWidth: 1 }), probability: 0.04 },
+        { id: 'C', label: 'C赏', name: '梦幻 · 甜心', icon: React.createElement(Candy, { strokeWidth: 1 }), probability: 0.10 },
+        { id: 'D', label: 'D赏', name: '清透 · 花语', icon: React.createElement(Flower2, { strokeWidth: 1 }), probability: 0.20 },
+        { id: 'E', label: 'E赏', name: '治愈 · 暖心', icon: React.createElement(Coffee, { strokeWidth: 1 }), probability: 0.30 },
+        { id: 'F', label: 'F赏', name: '幸运 · 月亮', icon: React.createElement(Moon, { strokeWidth: 1 }), probability: 0.35 },
+      ];
+
+      const REEL_ITEMS = [...PRIZES, ...PRIZES, ...PRIZES, ...PRIZES, ...PRIZES];
+
+      function App() {
+        const [isRolling, setIsRolling] = useState(false);
+        const [result, setResult] = useState(null);
+        const [showResult, setShowResult] = useState(false);
+        const controls = useAnimation();
+        const itemHeight = 240;
+
+        const startRoll = async () => {
+          if (isRolling) return;
+          setIsRolling(true);
+          setShowResult(false);
+          setResult(null);
+
+          const random = Math.random();
+          let cumulative = 0;
+          let finalPrize = PRIZES[PRIZES.length - 1];
+          let finalIndex = PRIZES.length - 1;
+          
+          for (let i = 0; i < PRIZES.length; i++) {
+            cumulative += PRIZES[i].probability;
+            if (random < cumulative) {
+              finalPrize = PRIZES[i];
+              finalIndex = i;
+              break;
+            }
+          }
+
+          const targetIndex = (REEL_ITEMS.length - PRIZES.length) + finalIndex;
+          const targetY = -(targetIndex * itemHeight);
+
+          await controls.set({ y: 0 });
+          await controls.start({
+            y: targetY,
+            transition: {
+              duration: 4,
+              ease: [0.45, 0.05, 0.55, 0.95],
+            }
+          });
+
+          setResult(finalPrize);
+          setIsRolling(false);
+          setTimeout(() => setShowResult(true), 600);
+        };
+
+        return React.createElement('div', { className: 'min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-[#FFF9FA] to-white' },
+          React.createElement('div', { className: 'mb-12 text-center' },
+            React.createElement('h1', { className: 'text-[10px] tracking-[1em] text-rose-300 uppercase font-light' }, 'Sakura Reel')
+          ),
+          React.createElement('div', { className: 'slot-machine-frame' },
+            React.createElement('div', { className: 'slot-viewport' },
+              React.createElement(motion.div, { animate: controls, className: 'reel-container', initial: { y: 0 } },
+                REEL_ITEMS.map((prize, idx) => 
+                  React.createElement('div', { key: idx, className: 'prize-item' },
+                    React.createElement('div', { className: 'text-rose-200 scale-[2] mb-4 opacity-40' }, prize.icon),
+                    React.createElement('div', { className: 'text-xl font-extralight italic text-rose-300 tracking-widest opacity-40' }, prize.label)
+                  )
+                )
+              ),
+              React.createElement('div', { className: 'absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-rose-200/20 pointer-events-none' })
+            )
+          ),
+          React.createElement('button', { 
+            onClick: startRoll, 
+            disabled: isRolling, 
+            className: 'spin-trigger disabled:opacity-30' 
+          }, isRolling ? 'Spinning' : 'Pull Lever'),
+          React.createElement('div', { className: 'mt-16 flex gap-6' },
+            PRIZES.map(p => 
+              React.createElement('div', { key: p.id, className: 'flex flex-col items-center gap-1' },
+                React.createElement('span', { className: 'text-[8px] text-rose-300 font-medium' }, p.id),
+                React.createElement('div', { className: 'w-1 h-1 rounded-full bg-rose-100' })
+              )
+            )
+          ),
+          React.createElement(AnimatePresence, null,
+            showResult && result && React.createElement(motion.div, {
+              initial: { opacity: 0 },
+              animate: { opacity: 1 },
+              exit: { opacity: 0 },
+              className: 'fixed inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-md',
+              onClick: () => setShowResult(false)
+            },
+              React.createElement(motion.div, {
+                initial: { y: 30, opacity: 0, scale: 0.9 },
+                animate: { y: 0, opacity: 1, scale: 1 },
+                className: 'text-center p-12'
+              },
+                React.createElement(motion.div, {
+                  animate: { rotate: [0, 5, -5, 0] },
+                  transition: { duration: 4, repeat: Infinity },
+                  className: 'text-rose-400 scale-[4] mb-24 flex justify-center'
+                }, result.icon),
+                React.createElement('h2', { className: 'text-[10px] tracking-[0.8em] text-rose-300 uppercase mb-6' }, 'Congratulations'),
+                React.createElement('div', { className: 'text-8xl font-extralight italic text-rose-400 mb-6 tracking-tighter' }, result.label),
+                React.createElement('p', { className: 'text-sm text-slate-400 tracking-[0.3em] font-light mb-20' }, result.name),
+                React.createElement('div', { className: 'text-[8px] text-rose-200 tracking-[0.5em] uppercase animate-pulse' }, 'Tap to continue')
+              )
+            )
+          )
+        );
+      }
+
+      const container = document.getElementById('root');
+      const root = createRoot(container);
+      root.render(React.createElement(App));
+    </script>
+  </body>
+</html>
+
